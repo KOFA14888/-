@@ -1,0 +1,9 @@
+# build outputs (binaries are shipped via dist/ zip)
+build/
+# reference snippets used while porting WebView2 glue (kept for context)
+scripts/reference_*.cpp
+scripts/reference_*.h
+*.o
+*.obj
+*.pdb
+__pycache__/
