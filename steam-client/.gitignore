@@ -1,9 +1,14 @@
-# build outputs (binaries are shipped via dist/ zip)
+# build outputs (the runnable client ships as dist/SteamClient-win64.zip)
 build/
-# reference snippets used while porting WebView2 glue (kept for context)
 scripts/reference_*.cpp
 scripts/reference_*.h
 *.o
 *.obj
 *.pdb
 __pycache__/
+
+# unpacked copy of the dist zip (the zip itself is committed)
+dist/SteamClient/
+
+# original hi-res PNG artwork; ui/assets holds the optimised JPGs the app loads
+assets/covers/
