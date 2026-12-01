@@ -72,10 +72,11 @@ jobs:
           AAPT2="$(ls -d "$ANDROID_HOME"/build-tools/*/aapt2 2>/dev/null | sort -V | tail -n1)"
           BADGING="$("$AAPT2" dump badging "$APK" 2>/dev/null | grep -E "^(package|sdkVersion|targetSdkVersion|application-label:|uses-permission|launchable-activity)" | cut -c1-220)"
           XINIT="$(unzip -l "$APK" | grep -c 'assets/xposed_init' || true)"
+          XMODERN="$(unzip -l "$APK" | grep -c 'META-INF/xposed/' || true)"
           DEXCOUNT="$(unzip -l "$APK" | grep -c 'classes.*\.dex' || true)"
           SIGNER="$("$ANDROID_HOME"/build-tools/*/apksigner verify --print-certs "$APK" 2>/dev/null | grep -m1 -E 'Signer #1 certificate DN' | cut -c1-200 || true)"
           MSG="$(printf '%s' "$BADGING" | sed -z 's/\n/%0D%0A/g')"
-          echo "::notice title=APK verification::${MSG}%0D%0Aassets/xposed_init entries: ${XINIT}%0D%0Adex files: ${DEXCOUNT}%0D%0Asize: $(stat -c %s "$APK") bytes%0D%0A${SIGNER}"
+          echo "::notice title=APK verification::${MSG}%0D%0Aassets/xposed_init entries: ${XINIT}%0D%0AMETA-INF/xposed entries: ${XMODERN}%0D%0Adex files: ${DEXCOUNT}%0D%0Asize: $(stat -c %s "$APK") bytes%0D%0A${SIGNER}"
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4

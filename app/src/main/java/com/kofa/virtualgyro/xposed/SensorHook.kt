@@ -29,35 +29,37 @@ object SensorHook {
     fun install(lpparam: XC_LoadPackage.LoadPackageParam) {
         var count = 0
         for (method in SensorManager::class.java.declaredMethods) {
-            when (method.name) {
+            val callback: XC_MethodHook? = when (method.name) {
                 "getDefaultSensor" -> {
                     if (method.parameterTypes.size == 1) getDefaultSensorMethod = method
-                    XposedBridge.hookMethod(method, DefaultSensorHook()); count++
+                    DefaultSensorHook()
                 }
-                "getSensorList" -> {
-                    XposedBridge.hookMethod(method, SensorListHook()); count++
-                }
-                "registerListener" -> {
-                    XposedBridge.hookMethod(method, RegisterHook()); count++
-                }
-                "unregisterListener" -> {
-                    XposedBridge.hookMethod(method, UnregisterHook()); count++
-                }
+                "getSensorList" -> SensorListHook()
+                "registerListener" -> RegisterHook()
+                "unregisterListener" -> UnregisterHook()
+                else -> null
             }
+            if (callback != null && hookSafely(method, callback)) count++
         }
 
         try {
             val pmClass = Class.forName("android.app.ApplicationPackageManager", false, lpparam.classLoader)
             for (method in pmClass.declaredMethods) {
-                if (method.name == "hasSystemFeature") {
-                    XposedBridge.hookMethod(method, FeatureHook()); count++
-                }
+                if (method.name == "hasSystemFeature" && hookSafely(method, FeatureHook())) count++
             }
         } catch (t: Throwable) {
             XposedBridge.log(TAG + "PackageManager hook skipped: $t")
         }
 
         XposedBridge.log(TAG + "installed $count hooks in ${lpparam.packageName} (${lpparam.processName})")
+    }
+
+    private fun hookSafely(method: Method, callback: XC_MethodHook): Boolean = try {
+        XposedBridge.hookMethod(method, callback)
+        true
+    } catch (t: Throwable) {
+        XposedBridge.log(TAG + "cannot hook ${method.name}: $t")
+        false
     }
 
     /** Реальный акселерометр как «образец» для копирования скрытых полей Sensor. */
