@@ -1,8 +1,8 @@
 package com.kofa.virtualgyro.xposed
 
 import de.robv.android.xposed.IXposedHookLoadPackage
-import de.robv.android.xposed.XC_LoadPackage
 import de.robv.android.xposed.XposedBridge
+import de.robv.android.xposed.callbacks.XC_LoadPackage
 
 /**
  * Точка входа модуля LSPosed/Xposed (assets/xposed_init).

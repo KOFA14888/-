@@ -3,9 +3,9 @@ package com.kofa.virtualgyro.xposed
 import android.hardware.Sensor
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
-import de.robv.android.xposed.XC_LoadPackage
-import de.robv.android.xposed.XC_MethodHook
 import de.robv.android.xposed.XposedBridge
+import de.robv.android.xposed.callbacks.XC_LoadPackage
+import de.robv.android.xposed.callbacks.XC_MethodHook
 import java.lang.reflect.Method
 
 /**

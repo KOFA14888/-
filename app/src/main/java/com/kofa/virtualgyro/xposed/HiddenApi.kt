@@ -1,6 +1,7 @@
 package com.kofa.virtualgyro.xposed
 
 import de.robv.android.xposed.XposedBridge
+import java.lang.reflect.Method
 
 /**
  * Снятие ограничений hidden API в процессе приложения — без этого рефлексия в скрытые
@@ -22,15 +23,18 @@ object HiddenApi {
             XposedBridge.log("[VirtualGyro] HiddenApiBypass failed: $t")
         }
         try {
+            // Class[] как литерал класса в Kotlin нельзя записать как Array<Class<*>>::class,
+            // поэтому берём его у пустого массива нужного типа.
+            val classArrayClass: Class<*> = emptyArray<Class<*>>().javaClass
             val forName = Class::class.java.getDeclaredMethod("forName", String::class.java)
             val getDeclaredMethod = Class::class.java.getDeclaredMethod(
-                "getDeclaredMethod", String::class.java, Array<Class<*>>::class.java
+                "getDeclaredMethod", String::class.java, classArrayClass
             )
             val vmRuntimeClass = forName.invoke(null, "dalvik.system.VMRuntime") as Class<*>
-            val getRuntime = getDeclaredMethod.invoke(vmRuntimeClass, "getRuntime", null) as java.lang.reflect.Method
+            val getRuntime = getDeclaredMethod.invoke(vmRuntimeClass, "getRuntime", null) as Method
             val setExemptions = getDeclaredMethod.invoke(
-                vmRuntimeClass, "setHiddenApiExemptions", arrayOf(Array<String>::class.java)
-            ) as java.lang.reflect.Method
+                vmRuntimeClass, "setHiddenApiExemptions", arrayOf(classArrayClass)
+            ) as Method
             val vmRuntime = getRuntime.invoke(null)
             setExemptions.invoke(vmRuntime, arrayOf("L"))
             XposedBridge.log("[VirtualGyro] hidden API exemptions set via meta-reflection")

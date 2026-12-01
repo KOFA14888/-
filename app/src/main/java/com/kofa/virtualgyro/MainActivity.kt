@@ -114,7 +114,7 @@ class MainActivity : AppCompatActivity() {
     private fun showSensorList() {
         val sensors = sensorManager.getSensorList(Sensor.TYPE_ALL)
         binding.sensorsList.removeAllViews()
-        val pad = (4 * resources.displayDensity).roundToInt()
+        val pad = (4 * resources.displayMetrics.density).roundToInt()
         for (s in sensors) {
             val tv = TextView(this)
             tv.text = getString(R.string.fmt_sensor_item, s.name, s.vendor, SensorNames.typeName(s.type))
