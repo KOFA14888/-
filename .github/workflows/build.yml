@@ -1,0 +1,75 @@
+name: Build APK
+
+on:
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build release APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Build release APK
+        run: |
+          set -e
+          if [ -f ./gradlew ]; then
+            chmod +x ./gradlew
+            ./gradlew --no-daemon --stacktrace assembleRelease
+          else
+            gradle --no-daemon --stacktrace assembleRelease
+          fi
+
+      - name: Collect APK
+        run: |
+          set -e
+          VERSION="$(grep -oE 'versionName = "[^"]+"' app/build.gradle.kts | head -n1 | sed -E 's/.*"([^"]+)"/\1/')"
+          echo "APP_VERSION=$VERSION" >> "$GITHUB_ENV"
+          mkdir -p dist
+          cp app/build/outputs/apk/release/app-release.apk "dist/VirtualGyroscope-v${VERSION}.apk"
+          ls -la dist
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: VirtualGyroscope-APK
+          path: dist/*.apk
+          if-no-files-found: error
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          TAG="v${APP_VERSION}"
+          APK="$(ls dist/*.apk | head -n1)"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release delete "$TAG" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag
+          fi
+          gh release create "$TAG" "$APK" --repo "$GITHUB_REPOSITORY" \
+            --title "Виртуальный гироскоп $TAG" \
+            --notes-file RELEASE_NOTES.md \
+            --latest
+          echo "Release URL: https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG"
+          echo "APK URL: https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$(basename "$APK")"

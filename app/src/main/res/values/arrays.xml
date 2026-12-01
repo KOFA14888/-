@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Рекомендуемая область действия модуля в LSPosed (пользователь может изменить) -->
+    <string-array name="xposed_scope">
+        <item>com.kofa.virtualgyro</item>
+        <item>com.nianticlabs.pokemongo</item>
+        <item>com.google.ar.core</item>
+    </string-array>
+</resources>

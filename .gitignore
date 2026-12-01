@@ -1,0 +1,20 @@
+# Gradle / build outputs
+.gradle/
+build/
+dist/
+local.properties
+
+# IDE
+.idea/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Built binaries (APKs are produced by GitHub Actions, see Releases)
+*.apk
+*.aab
+
+# OS junk
+.DS_Store
+Thumbs.db

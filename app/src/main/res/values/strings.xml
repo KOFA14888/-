@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Виртуальный гироскоп</string>
+
+    <!-- Статус -->
+    <string name="status_title">Статус</string>
+    <string name="fmt_device">%1$s %2$s · Android %3$s (API %4$d)</string>
+    <string name="yes">есть</string>
+    <string name="no">нет</string>
+    <string name="status_gyro_present">Аппаратный гироскоп: ЕСТЬ (%1$s). Виртуальный не требуется.</string>
+    <string name="status_gyro_absent">Аппаратный гироскоп: НЕТ. Акселерометр: %1$s, магнитометр: %2$s — виртуальный гироскоп возможен.</string>
+    <string name="status_checking">проверка…</string>
+    <string name="status_root_yes">Root (su): предоставлен</string>
+    <string name="status_root_no">Root (su): не найден или в доступе отказано</string>
+    <string name="status_lsposed_yes">LSPosed: обнаружен</string>
+    <string name="status_lsposed_no">LSPosed: не обнаружен (нужны Magisk + Zygisk + LSPosed)</string>
+    <string name="status_module_active">Модуль: активен (Xposed подключён к этому процессу)</string>
+    <string name="status_module_inactive">Модуль: здесь не активен. Включите его в LSPosed и добавьте это приложение в область действия, чтобы проверить.</string>
+
+    <!-- Живые данные -->
+    <string name="live_title">Виртуальный гироскоп — живые данные</string>
+    <string name="fmt_omega">ω  X %1$.3f · Y %2$.3f · Z %3$.3f рад/с</string>
+    <string name="fmt_angles">Крен %1$.1f° · Тангаж %2$.1f° · Рыскание %3$.1f°</string>
+    <string name="fmt_accel">|a| = %1$.2f м/с²</string>
+    <string name="mag_unreliable">Магнитометр: нужна калибровка — подвигайте телефон «восьмёркой»</string>
+    <string name="mag_low">Магнитометр: низкая точность</string>
+    <string name="mag_medium">Магнитометр: средняя точность</string>
+    <string name="mag_high">Магнитометр: высокая точность</string>
+    <string name="mag_absent">Магнитометр: отсутствует (виден только наклон, без поворота вокруг вертикали)</string>
+    <string name="fmt_source">Источник данных: %1$s</string>
+    <string name="source_activity">экран приложения</string>
+    <string name="source_service">фоновая служба</string>
+    <string name="error_no_accel">Акселерометр не найден — виртуальный гироскоп невозможен.</string>
+
+    <!-- Управление -->
+    <string name="btn_service_start">Работать в фоне (служба)</string>
+    <string name="btn_service_stop">Остановить фоновую службу</string>
+    <string name="btn_reset">Сброс фильтра</string>
+
+    <!-- Инструкция -->
+    <string name="howto_title">Как сделать, чтобы другие приложения «видели» гироскоп</string>
+    <string name="howto_body">"Это приложение — одновременно модуль LSPosed/Xposed. Само по себе оно только показывает вычисленные значения; чтобы игра или программа получили настоящий датчик TYPE_GYROSCOPE, нужен LSPosed:\n\n1. Установите Magisk (root) и включите в его настройках Zygisk.\n2. Установите LSPosed (zip-модуль через Magisk → Установить) и перезагрузитесь.\n3. Откройте LSPosed → Модули → включите «Виртуальный гироскоп».\n4. В области действия (Scope) отметьте игры и приложения, которым нужен гироскоп. Для самопроверки добавьте и само это приложение.\n5. Перезапустите выбранное приложение (полностью закройте) или перезагрузите телефон.\n\nМодуль внутри выбранных приложений подменяет SensorManager: они получают «датчик» TYPE_GYROSCOPE, значения которого вычисляются из акселерометра и магнитометра. Если в устройстве есть настоящий гироскоп — ничего не меняется.\n\nОграничения: это не физический гироскоп. Быстрые рывки и резкие вращения распознаются хуже (акселерометр не отличает наклон от линейного ускорения), задержка ~100 мс, возможен небольшой шум. Для калибровки компаса подвигайте телефон «восьмёркой»."</string>
+
+    <!-- Датчики -->
+    <string name="sensors_title">Датчики устройства</string>
+    <string name="fmt_sensor_count">Всего: %1$d</string>
+    <string name="fmt_sensor_item">%1$s — %2$s (%3$s)</string>
+
+    <!-- Уведомление -->
+    <string name="notif_channel">Виртуальный гироскоп</string>
+    <string name="notif_title">Виртуальный гироскоп работает</string>
+    <string name="notif_text">Вычисление угловой скорости из акселерометра и магнитометра</string>
+</resources>

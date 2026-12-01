@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Virtual Gyroscope</string>
+
+    <string name="status_title">Status</string>
+    <string name="fmt_device">%1$s %2$s · Android %3$s (API %4$d)</string>
+    <string name="yes">yes</string>
+    <string name="no">no</string>
+    <string name="status_gyro_present">Hardware gyroscope: PRESENT (%1$s). Virtual one is not needed.</string>
+    <string name="status_gyro_absent">Hardware gyroscope: MISSING. Accelerometer: %1$s, magnetometer: %2$s — virtual gyroscope is possible.</string>
+    <string name="status_checking">checking…</string>
+    <string name="status_root_yes">Root (su): granted</string>
+    <string name="status_root_no">Root (su): not found or denied</string>
+    <string name="status_lsposed_yes">LSPosed: detected</string>
+    <string name="status_lsposed_no">LSPosed: not detected (Magisk + Zygisk + LSPosed required)</string>
+    <string name="status_module_active">Module: active (Xposed is attached to this process)</string>
+    <string name="status_module_inactive">Module: not active here. Enable it in LSPosed and add this app to the scope to verify.</string>
+
+    <string name="live_title">Virtual gyroscope — live data</string>
+    <string name="fmt_omega">ω  X %1$.3f · Y %2$.3f · Z %3$.3f rad/s</string>
+    <string name="fmt_angles">Roll %1$.1f° · Pitch %2$.1f° · Yaw %3$.1f°</string>
+    <string name="fmt_accel">|a| = %1$.2f m/s²</string>
+    <string name="mag_unreliable">Magnetometer: needs calibration — move the phone in a figure-eight</string>
+    <string name="mag_low">Magnetometer: low accuracy</string>
+    <string name="mag_medium">Magnetometer: medium accuracy</string>
+    <string name="mag_high">Magnetometer: high accuracy</string>
+    <string name="mag_absent">Magnetometer: missing (tilt only, no rotation around the vertical axis)</string>
+    <string name="fmt_source">Data source: %1$s</string>
+    <string name="source_activity">app screen</string>
+    <string name="source_service">background service</string>
+    <string name="error_no_accel">Accelerometer not found — virtual gyroscope is impossible.</string>
+
+    <string name="btn_service_start">Run in background (service)</string>
+    <string name="btn_service_stop">Stop background service</string>
+    <string name="btn_reset">Reset filter</string>
+
+    <string name="howto_title">How to make other apps “see” a gyroscope</string>
+    <string name="howto_body">"This app is also an LSPosed/Xposed module. On its own it only displays the computed values; for a game or program to receive a real TYPE_GYROSCOPE sensor you need LSPosed:\n\n1. Install Magisk (root) and enable Zygisk in its settings.\n2. Install LSPosed (zip module via Magisk → Install) and reboot.\n3. Open LSPosed → Modules → enable “Virtual Gyroscope”.\n4. In Scope, tick the games and apps that need a gyroscope. Add this app itself to verify.\n5. Restart the selected app (force stop) or reboot the phone.\n\nInside the selected apps the module replaces SensorManager: they receive a “sensor” of type TYPE_GYROSCOPE whose values are computed from the accelerometer and magnetometer. If the device has a real gyroscope, nothing is changed.\n\nLimitations: this is not a physical gyroscope. Fast jerks and sharp rotations are recognized worse (an accelerometer cannot tell tilt from linear acceleration), latency is ~100 ms, some noise is possible. To calibrate the compass, move the phone in a figure-eight."</string>
+
+    <string name="sensors_title">Device sensors</string>
+    <string name="fmt_sensor_count">Total: %1$d</string>
+    <string name="fmt_sensor_item">%1$s — %2$s (%3$s)</string>
+
+    <string name="notif_channel">Virtual gyroscope</string>
+    <string name="notif_title">Virtual gyroscope is running</string>
+    <string name="notif_text">Computing angular velocity from the accelerometer and magnetometer</string>
+</resources>
