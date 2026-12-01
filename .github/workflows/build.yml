@@ -33,12 +33,26 @@ jobs:
 
       - name: Build release APK
         run: |
-          set -e
+          set -o pipefail
           if [ -f ./gradlew ]; then
             chmod +x ./gradlew
-            ./gradlew --no-daemon --stacktrace assembleRelease
+            GRADLE_CMD="./gradlew"
           else
-            gradle --no-daemon --stacktrace assembleRelease
+            GRADLE_CMD="gradle"
+          fi
+          "$GRADLE_CMD" --no-daemon --stacktrace assembleRelease 2>&1 | tee build.log
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ]; then
+            # Surface the important error lines as step annotations (max 10, ~4 KB each).
+            grep -n -E "^e: |error:|What went wrong|Could not|FAILED|Exception|Caused by|Unresolved|expected" build.log \
+              | cut -c1-300 | head -80 > errors.txt || true
+            split -l 8 -d errors.txt errchunk_ || true
+            for f in errchunk_*; do
+              [ -f "$f" ] || continue
+              msg="$(sed -z 's/\n/%0D%0A/g' "$f")"
+              echo "::error title=Gradle build failed::$msg"
+            done
+            exit "$status"
           fi
 
       - name: Collect APK
