@@ -33,6 +33,7 @@ jobs:
 
       - name: Build release APK
         run: |
+          set +e
           set -o pipefail
           if [ -f ./gradlew ]; then
             chmod +x ./gradlew
