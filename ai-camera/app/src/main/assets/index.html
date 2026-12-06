@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>AI Камера</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <video id="preview" autoplay playsinline muted></video>
+
+  <div id="grid" class="hidden"></div>
+  <div id="frame-guide"></div>
+  <div id="focus-ring"></div>
+  <div id="level-badge">AE/AF</div>
+
+  <!-- верхняя панель -->
+  <header id="topbar">
+    <button class="tbtn" id="btn-flash" data-val="off" title="Вспышка">
+      <svg viewBox="0 0 24 24"><path d="M7 2v11h3v9l7-12h-4l4-8z"/></svg>
+      <svg class="slash" viewBox="0 0 24 24" style="position:absolute;width:26px;height:26px"><path d="M3 3l18 18" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>
+    </button>
+    <button class="tbtn" id="btn-ratio" title="Пропорции">16:9</button>
+    <button class="tbtn" id="btn-timer" data-val="0" title="Таймер">
+      <svg viewBox="0 0 24 24"><path d="M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61l1.42-1.42-1.41-1.41-1.42 1.42A8.96 8.96 0 0 0 12 4a9 9 0 1 0 9 9c0-2.12-.74-4.07-1.97-5.61zM12 20a7 7 0 1 1 0-14 7 7 0 0 1 0 14z"/></svg>
+    </button>
+    <button class="tbtn on" id="btn-ai" title="AI-обработка">
+      <svg viewBox="0 0 24 24"><path d="M12 2l1.8 5.6L19.5 9l-5.7 1.4L12 16l-1.8-5.6L4.5 9l5.7-1.4L12 2zm7 11l.9 2.8 2.9.7-2.9.7L19 20l-.9-2.8-2.9-.7 2.9-.7L19 13zM5 14l.7 2.1 2.2.6-2.2.6L5 19.4l-.7-2.1-2.2-.6 2.2-.6L5 14z"/></svg>
+      <span>AI</span>
+    </button>
+    <button class="tbtn" id="btn-settings" title="Настройки">
+      <svg viewBox="0 0 24 24"><path d="M19.14 12.94a7.5 7.5 0 0 0 .06-.94 7.5 7.5 0 0 0-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.3 7.3 0 0 0-1.62-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.59.24-1.13.56-1.62.94l-2.39-.96a.5.5 0 0 0-.61.22L2.65 8.84a.5.5 0 0 0 .12.64l2.03 1.58a7.5 7.5 0 0 0 0 1.88l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.23.4.32.61.22l2.39-.96c.49.38 1.03.7 1.62.94l.36 2.54c.04.24.25.42.5.42h3.84c.25 0 .46-.18.5-.42l.36-2.54a7.3 7.3 0 0 0 1.62-.94l2.39.96c.22.1.48 0 .61-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>
+    </button>
+  </header>
+
+  <!-- зум -->
+  <div id="zoombar">
+    <button class="zchip on" data-z="1">1x</button>
+    <button class="zchip" data-z="2">2</button>
+    <button class="zchip" data-z="4">4</button>
+  </div>
+
+  <!-- режимы -->
+  <nav id="modes">
+    <button data-mode="fill">ЗАПОЛНИТЬ</button>
+    <button data-mode="ai" class="on">AI ФОТО</button>
+    <button data-mode="import">ИМПОРТ</button>
+  </nav>
+
+  <!-- нижняя панель -->
+  <footer id="bottombar">
+    <button id="btn-thumb" aria-label="Последнее фото">
+      <svg viewBox="0 0 24 24"><path d="M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3 3.5-4.5 4.5 6H5l3.5-4.5z"/></svg>
+      <img id="thumb-img" alt="" class="hidden">
+    </button>
+    <button id="btn-shutter" aria-label="Сделать снимок"><span class="ring"></span><span class="core"></span></button>
+    <button id="btn-flip" aria-label="Сменить камеру">
+      <svg viewBox="0 0 24 24"><path d="M20 5h-3.17L15 3H9L7.17 5H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm-8 3a5 5 0 0 1 4.9 6h-1.55A3.5 3.5 0 1 0 12 15.5V18l-3.5-3.5L12 11v3.5z M12 4l3 3h-2v3h-2V7H9l3-3z" transform="rotate(180 12 12)"/></svg>
+    </button>
+  </footer>
+
+  <div id="screen-flash"></div>
+  <div id="shutter-flash"></div>
+  <div id="countdown" class="hidden"></div>
+
+  <!-- обработка -->
+  <section id="processing" class="overlay hidden">
+    <div class="proc-card">
+      <div class="spinner"></div>
+      <div id="proc-step">Обработка…</div>
+      <div class="pbar"><i id="proc-bar"></i></div>
+    </div>
+  </section>
+
+  <!-- результат -->
+  <section id="result" class="overlay hidden">
+    <div id="result-stage">
+      <canvas id="result-canvas"></canvas>
+      <div id="cmp-wrap"><canvas id="orig-canvas"></canvas><div id="cmp-line"></div></div>
+      <input id="cmp-slider" type="range" min="0" max="100" value="100" aria-label="Сравнение">
+      <div id="result-badge">AI · FULL HD</div>
+      <div id="result-info"></div>
+    </div>
+    <div id="result-bar">
+      <button id="res-compare" class="rbtn on">Сравнить</button>
+      <button id="res-fill" class="rbtn">Дорисовать</button>
+      <button id="res-share" class="rbtn">Поделиться</button>
+      <button id="res-close" class="rbtn">Закрыть</button>
+      <button id="res-save" class="rbtn primary">Сохранить</button>
+    </div>
+  </section>
+
+  <!-- редактор области заполнения -->
+  <section id="mask-editor" class="overlay hidden">
+    <div id="mask-stage">
+      <canvas id="mask-base"></canvas>
+      <canvas id="mask-layer"></canvas>
+    </div>
+    <div id="mask-bar">
+      <button class="rbtn" id="mask-undo">Шаг назад</button>
+      <button class="rbtn" id="mask-clear">Стереть</button>
+      <label>Кисть <input id="mask-size" type="range" min="6" max="120" value="36"></label>
+      <button class="rbtn" id="mask-cancel">Отмена</button>
+      <button class="rbtn primary" id="mask-apply">Заполнить</button>
+    </div>
+  </section>
+
+  <!-- настройки -->
+  <section id="settings" class="overlay hidden">
+    <div class="sheet">
+      <h2>Настройки</h2>
+
+      <div class="sgroup">
+        <h3>Качество выхода</h3>
+        <div class="srow">
+          <span class="lbl">Разрешение</span>
+          <div class="chips" id="set-res">
+            <button class="chip on" data-res="fhd">Full HD</button>
+            <button class="chip" data-res="2k">2K</button>
+            <button class="chip" data-res="4k">4K</button>
+            <button class="chip" data-res="src">Как снято</button>
+          </div>
+        </div>
+        <div class="srow">
+          <span class="lbl">Интенсивность AI<span class="hint">Сила авто-коррекции и детализации</span></span>
+          <input type="range" class="srange" id="set-ai" min="0" max="100" value="70">
+        </div>
+        <div class="srow">
+          <span class="lbl">Резкость</span>
+          <input type="range" class="srange" id="set-sharp" min="0" max="100" value="60">
+        </div>
+        <div class="srow">
+          <span class="lbl">Шумоподавление</span>
+          <div class="chips" id="set-denoise">
+            <button class="chip on" data-d="auto">Авто</button>
+            <button class="chip" data-d="off">Выкл</button>
+            <button class="chip" data-d="hi">Сильное</button>
+          </div>
+        </div>
+        <div class="srow">
+          <span class="lbl">Дорисовка деталей при апскейле<span class="hint">Восстановление текстур при увеличении</span></span>
+          <label class="switch"><input type="checkbox" id="set-detail" checked><i></i></label>
+        </div>
+      </div>
+
+      <div class="sgroup">
+        <h3>Камера</h3>
+        <div class="srow">
+          <span class="lbl">Сетка 3×3</span>
+          <label class="switch"><input type="checkbox" id="set-grid"><i></i></label>
+        </div>
+        <div class="srow">
+          <span class="lbl">Зеркалить фронтальную</span>
+          <label class="switch"><input type="checkbox" id="set-mirror" checked><i></i></label>
+        </div>
+        <div class="srow">
+          <span class="lbl">Звук затвора</span>
+          <label class="switch"><input type="checkbox" id="set-sound" checked><i></i></label>
+        </div>
+        <div class="srow">
+          <span class="lbl">Сохранять оригинал рядом</span>
+          <label class="switch"><input type="checkbox" id="set-keeporig"><i></i></label>
+        </div>
+      </div>
+
+      <div class="sgroup">
+        <h3>Облачная дорисовка объектов (опция)</h3>
+        <p class="note">По умолчанию всё считается на устройстве и бесплатно. Если у вас появится
+          бесплатный ключ к inpainting-API (например, собственный сервер со Stable Diffusion),
+          укажите его здесь — и режим «Дорисовать» будет отправлять маску туда.</p>
+        <input type="text" id="set-api-url" placeholder="https://example.com/inpaint" autocomplete="off">
+        <input type="password" id="set-api-key" placeholder="Ключ (если нужен)" autocomplete="off">
+      </div>
+
+      <div class="sgroup">
+        <h3>О приложении</h3>
+        <p class="note" id="set-about">AI Камера · офлайн-обработка на устройстве.</p>
+      </div>
+
+      <button id="set-close">Готово</button>
+    </div>
+  </section>
+
+  <!-- нет камеры -->
+  <section id="nocam" class="overlay hidden">
+    <div class="proc-card">
+      <h3>Камера недоступна</h3>
+      <p>Разрешите доступ к камере в настройках приложения или браузера и повторите.</p>
+      <button id="nocam-retry">Повторить</button>
+    </div>
+  </section>
+
+  <div id="toast"></div>
+  <input type="file" id="filepick" accept="image/*" hidden>
+</div>
+
+<script src="js/enhance.js"></script>
+<script src="js/inpaint.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
