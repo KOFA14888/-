@@ -302,6 +302,11 @@ input[type=range].srange { width: 46%; accent-color: var(--accent-2); }
 }
 .switch input:checked + i { background: var(--accent); }
 .switch input:checked + i::after { transform: translateX(19px); }
+#settings select {
+  width: 100%; margin-top: 6px; padding: 11px 12px; border-radius: 12px;
+  background: rgba(255,255,255,.07); border: 1px solid var(--line); color: var(--txt);
+  font-size: 14px;
+}
 #settings input[type=text], #settings input[type=password] {
   width: 100%; margin-top: 6px; padding: 10px 12px; border-radius: 12px;
   background: rgba(255,255,255,.07); border: 1px solid var(--line); color: var(--txt);

@@ -44,6 +44,8 @@
     <button class="zchip on" data-z="1">1x</button>
     <button class="zchip" data-z="2">2</button>
     <button class="zchip" data-z="4">4</button>
+    <button class="zchip" data-z="8">8</button>
+    <button class="zchip" data-z="16">16</button>
   </div>
 
   <!-- режимы -->
@@ -107,7 +109,8 @@
       <button class="rbtn" id="mask-clear">Стереть</button>
       <label>Кисть <input id="mask-size" type="range" min="6" max="120" value="36"></label>
       <button class="rbtn" id="mask-cancel">Отмена</button>
-      <button class="rbtn primary" id="mask-apply">Заполнить</button>
+      <button class="rbtn" id="mask-apply">Заполнить офлайн</button>
+      <button class="rbtn primary" id="mask-cloud">✨ AI-дорисовка</button>
     </div>
   </section>
 
@@ -170,12 +173,28 @@
       </div>
 
       <div class="sgroup">
-        <h3>Облачная дорисовка объектов (опция)</h3>
-        <p class="note">По умолчанию всё считается на устройстве и бесплатно. Если у вас появится
-          бесплатный ключ к inpainting-API (например, собственный сервер со Stable Diffusion),
-          укажите его здесь — и режим «Дорисовать» будет отправлять маску туда.</p>
-        <input type="text" id="set-api-url" placeholder="https://example.com/inpaint" autocomplete="off">
-        <input type="password" id="set-api-key" placeholder="Ключ (если нужен)" autocomplete="off">
+        <h3>Генеративная дорисовка объектов (OpenRouter)</h3>
+        <p class="note">AI сама смотрит на кадр: видит, что у границы маски ручка/ветка/провод,
+          и достраивает их внутри области. Работает через Images API OpenRouter:
+          бесплатный ключ даёт 50 запросов/день к :free-моделям, но генерация изображений
+          у них платная (~1–5¢ за кадр). Офлайн-заполнение («Заполнить офлайн») бесплатно всегда.
+          Каталог моделей подтягивается живой — бесплатные image-модели, если появятся, будут с бейджем FREE.</p>
+        <input type="password" id="set-or-key" placeholder="Ключ OpenRouter: sk-or-v1-…" autocomplete="off">
+        <div class="srow">
+          <span class="lbl">Модель дорисовки</span>
+          <button class="chip" id="set-or-refresh">Обновить список</button>
+        </div>
+        <select id="set-or-model"></select>
+        <div class="srow">
+          <span class="lbl">Разрешение ответа модели</span>
+          <div class="chips" id="set-or-res">
+            <button class="chip on" data-r="1K">1K</button>
+            <button class="chip" data-r="2K">2K</button>
+          </div>
+        </div>
+        <input type="text" id="set-or-prompt" placeholder="Что дорисовать (необязательно): «продолжи ручку до конца»" autocomplete="off">
+        <input type="text" id="set-or-base" placeholder="Свой endpoint (пусто = openrouter.ai): https://мой-сервер/api/v1" autocomplete="off">
+        <p class="note" id="set-or-info">Модели не загружены.</p>
       </div>
 
       <div class="sgroup">
@@ -202,6 +221,7 @@
 
 <script src="js/enhance.js"></script>
 <script src="js/inpaint.js"></script>
+<script src="js/genfill.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

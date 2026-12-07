@@ -7,7 +7,7 @@
   var DEFAULTS = {
     res: 'fhd', ai: 70, sharp: 60, denoise: 'auto', detail: true,
     grid: false, mirror: true, sound: true, keeporig: false,
-    apiUrl: '', apiKey: ''
+    orKey: '', orModel: '', orBase: '', orRes: '1K', orPrompt: ''
   };
 
   var state = {
@@ -25,7 +25,9 @@
     busy: false,
     lastResult: null,
     lastThumbUrl: null,
-    maskStrokes: []
+    maskStrokes: [],
+    orModels: [],
+    orById: {}
   };
 
   var video = $('preview');
@@ -498,25 +500,28 @@
     });
   }
 
-  function applyMask() {
+  function fullResMask() {
     var layer = $('mask-layer');
     var res = state.lastResult;
-    var ld = layer.getContext('2d').getImageData(0, 0, layer.width, layer.height);
     var w = res.canvas.width, h = res.canvas.height;
-    // маска в полном разрешении
-    var mc = Enhance.makeCanvas(layer.width, layer.height);
-    mc.getContext('2d').putImageData(ld, 0, 0);
     var fc = Enhance.makeCanvas(w, h);
     var fctx = fc.getContext('2d');
     fctx.imageSmoothingEnabled = true;
-    fctx.drawImage(mc, 0, 0, w, h);
+    fctx.drawImage(layer, 0, 0, w, h);
     var md = fctx.getImageData(0, 0, w, h).data;
     var mask = new Uint8Array(w * h);
     var any = false;
     for (var i = 0; i < w * h; i++) {
       if (md[i * 4 + 3] > 60) { mask[i] = 1; any = true; }
     }
-    if (!any) { toast('Сначала закрасьте область'); return; }
+    return any ? { canvas: fc, mask: mask, w: w, h: h } : null;
+  }
+
+  function applyMask() {
+    var res = state.lastResult;
+    var m = fullResMask();
+    if (!m) { toast('Сначала закрасьте область'); return; }
+    var w = m.w, h = m.h, mask = m.mask;
     toast('Заполняю область…', 1400);
     setTimeout(function () {
       var img = res.canvas.getContext('2d').getImageData(0, 0, w, h);
@@ -528,6 +533,70 @@
       showResult(res);
       toast('Готово');
     }, 60);
+  }
+
+  function applyCloud() {
+    var s = state.settings;
+    if (!s.orKey || !s.orModel) {
+      toast('Нужен ключ и модель: Настройки → Генеративная дорисовка', 2800);
+      $('settings').classList.remove('hidden');
+      return;
+    }
+    var m = fullResMask();
+    if (!m) { toast('Сначала закрасьте область'); return; }
+    var res = state.lastResult;
+    $('mask-editor').classList.add('hidden');
+    $('processing').classList.remove('hidden');
+    $('proc-step').textContent = 'AI дорисовывает…';
+    $('proc-bar').style.width = '30%';
+    GenFill.generate({
+      key: s.orKey, baseUrl: s.orBase, model: s.orModel,
+      modelMeta: state.orById[s.orModel] || {},
+      imageCanvas: res.canvas, maskCanvas: m.canvas,
+      resolution: s.orRes, prompt: s.orPrompt,
+      onStep: function (t) { $('proc-step').textContent = t; }
+    }).then(function (gen) {
+      $('proc-step').textContent = 'Склейка с кадром…';
+      $('proc-bar').style.width = '90%';
+      return new Promise(function (r) { setTimeout(function () { r(gen); }, 20); });
+    }).then(function (gen) {
+      res.canvas = GenFill.composite(res.canvas, gen, m.canvas);
+      $('processing').classList.add('hidden');
+      showResult(res);
+      var cost = window.GenFill.lastCost;
+      toast(cost != null ? ('Готово · списано $' + cost) : 'Готово', 2600);
+    }).catch(function (e) {
+      $('processing').classList.add('hidden');
+      $('mask-editor').classList.remove('hidden');
+      toast('Ошибка дорисовки: ' + e.message, 4200);
+    });
+  }
+
+  function refreshModels(silent) {
+    var s = state.settings;
+    var sel = $('set-or-model');
+    var info = $('set-or-info');
+    if (!silent) info.textContent = 'Загружаю каталог…';
+    GenFill.listModels(s.orBase || 'https://openrouter.ai/api/v1', s.orKey).then(function (list) {
+      state.orModels = list;
+      state.orById = {};
+      var editors = list.filter(function (m) { return m.refs > 0; });
+      sel.innerHTML = '';
+      editors.forEach(function (m) {
+        state.orById[m.id] = m;
+        var o = document.createElement('option');
+        o.value = m.id;
+        o.textContent = (m.free ? 'FREE · ' : '') + m.name + (m.markup ? ' · markup' : '');
+        sel.appendChild(o);
+      });
+      if (s.orModel && state.orById[s.orModel]) sel.value = s.orModel;
+      else if (editors.length) { s.orModel = sel.value; saveSettings(); }
+      var free = editors.filter(function (m) { return m.free; }).length;
+      info.textContent = 'Моделей с редактированием: ' + editors.length +
+        ', из них бесплатных: ' + free + '. Выбрана: ' + (s.orModel || '—');
+    }).catch(function (e) {
+      info.textContent = 'Каталог недоступен: ' + e.message;
+    });
   }
 
   // ------------------------------------------------------------ импорт
@@ -584,6 +653,7 @@
 
     $('btn-settings').addEventListener('click', function () {
       $('settings').classList.remove('hidden');
+      if (state.settings.orKey && !state.orModels.length) refreshModels(true);
     });
     $('set-close').addEventListener('click', function () {
       $('settings').classList.add('hidden');
@@ -622,7 +692,7 @@
     video.addEventListener('touchmove', function (e) {
       if (e.touches.length === 2 && pinch) {
         e.preventDefault();
-        var z = clamp(pinch.z * dist(e.touches) / pinch.d, 1, 8);
+        var z = clamp(pinch.z * dist(e.touches) / pinch.d, 1, 16);
         state.zoom = Math.round(z * 10) / 10;
         applyZoom();
         syncZoomChips();
@@ -666,6 +736,7 @@
       }
     });
     $('mask-apply').addEventListener('click', applyMask);
+    $('mask-cloud').addEventListener('click', applyCloud);
 
     // настройки
     bindSettings();
@@ -746,10 +817,24 @@
     chk('set-keeporig', 'keeporig');
     $('grid').classList.toggle('hidden', !s.grid);
 
-    $('set-api-url').value = s.apiUrl || '';
-    $('set-api-key').value = s.apiKey || '';
-    $('set-api-url').addEventListener('change', function () { s.apiUrl = this.value.trim(); saveSettings(); });
-    $('set-api-key').addEventListener('change', function () { s.apiKey = this.value.trim(); saveSettings(); });
+    $('set-or-key').value = s.orKey || '';
+    $('set-or-key').addEventListener('change', function () { s.orKey = this.value.trim(); saveSettings(); });
+    $('set-or-base').value = s.orBase || '';
+    $('set-or-base').addEventListener('change', function () { s.orBase = this.value.trim(); saveSettings(); });
+    $('set-or-prompt').value = s.orPrompt || '';
+    $('set-or-prompt').addEventListener('change', function () { s.orPrompt = this.value.trim(); saveSettings(); });
+    var orResChips = document.querySelectorAll('#set-or-res .chip');
+    for (var r2 = 0; r2 < orResChips.length; r2++) {
+      orResChips[r2].classList.toggle('on', orResChips[r2].dataset.r === (s.orRes || '1K'));
+      orResChips[r2].addEventListener('click', function () {
+        s.orRes = this.dataset.r;
+        for (var k2 = 0; k2 < orResChips.length; k2++) orResChips[k2].classList.toggle('on', orResChips[k2] === this);
+        saveSettings();
+      });
+    }
+    $('set-or-model').addEventListener('change', function () { s.orModel = this.value; saveSettings(); });
+    $('set-or-refresh').addEventListener('click', function () { refreshModels(false); });
+    if (s.orKey) refreshModels(true);
 
     var about = 'AI Камера 1.0 · обработка полностью на устройстве, без интернета.';
     try {

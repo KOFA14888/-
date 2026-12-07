@@ -20,6 +20,7 @@ import org.json.JSONObject;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -108,6 +109,65 @@ public class NativeBridge {
             return o.toString();
         } catch (Exception e) {
             return "{}";
+        }
+    }
+
+    /** HTTP POST для облачной дорисовки (в WebView file:// нет CORS-ограничений). */
+    @JavascriptInterface
+    public String httpPost(String url, String headersJson, String body) {
+        return http("POST", url, headersJson, body);
+    }
+
+    @JavascriptInterface
+    public String httpGet(String url, String headersJson) {
+        return http("GET", url, headersJson, null);
+    }
+
+    private String http(String method, String url, String headersJson, String body) {
+        java.net.HttpURLConnection c = null;
+        try {
+            java.net.URL u = new java.net.URL(url);
+            c = (java.net.HttpURLConnection) u.openConnection();
+            c.setConnectTimeout(20000);
+            c.setReadTimeout(180000);
+            c.setRequestMethod(method);
+            JSONObject h = new JSONObject(headersJson == null || headersJson.isEmpty()
+                    ? "{}" : headersJson);
+            java.util.Iterator<String> keys = h.keys();
+            while (keys.hasNext()) {
+                String k = keys.next();
+                c.setRequestProperty(k, h.getString(k));
+            }
+            if (body != null) {
+                c.setDoOutput(true);
+                OutputStream os = c.getOutputStream();
+                os.write(body.getBytes("UTF-8"));
+                os.close();
+            }
+            int code = c.getResponseCode();
+            InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();
+            java.io.ByteArrayOutputStream buf = new java.io.ByteArrayOutputStream();
+            byte[] chunk = new byte[32768];
+            int n;
+            if (in != null) {
+                while ((n = in.read(chunk)) > 0) {
+                    buf.write(chunk, 0, n);
+                }
+                in.close();
+            }
+            String text = new String(buf.toByteArray(), "UTF-8");
+            if (code < 200 || code >= 300) {
+                return "error:HTTP " + code + " "
+                        + (text.length() > 400 ? text.substring(0, 400) : text);
+            }
+            return text;
+        } catch (Exception e) {
+            Log.w(TAG, "http " + method + " failed", e);
+            return "error:" + e;
+        } finally {
+            if (c != null) {
+                c.disconnect();
+            }
         }
     }
 
