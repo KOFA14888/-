@@ -82,7 +82,19 @@ jobs:
           DEXCOUNT="$(unzip -l "$APK" | grep -c 'classes.*\.dex' || true)"
           PWAINDEX="$(unzip -l "$APK" | grep -c 'assets/index.html' || true)"
           PWAFILES="$(unzip -l "$APK" | grep -cE 'assets/(styles\.css|app\.js|sw\.js|manifest\.webmanifest|icon-512\.png)' || true)"
-          SIGNER="$("$ANDROID_HOME"/build-tools/*/apksigner verify --print-certs "$APK" 2>/dev/null | grep -m1 -E 'Signer #1 certificate DN' | cut -c1-200 || true)"
+          # Жёсткая проверка подписи: если APK не подписан — шаг упадёт,
+          # причина уйдёт в аннотацию (логи недоступны вне GitHub).
+          set +e
+          SIGNER_FULL="$("$ANDROID_HOME"/build-tools/*/apksigner verify --verbose --print-certs "$APK" 2>&1)"
+          APKSIGN_STATUS=$?
+          set -e
+          printf '%s\n' "$SIGNER_FULL"
+          if [ "$APKSIGN_STATUS" -ne 0 ]; then
+            ERRMSG="$(printf '%s' "$SIGNER_FULL" | head -c 3000 | sed -z 's/\n/%0D%0A/g')"
+            echo "::error title=APK signature check failed::$ERRMSG"
+            exit 1
+          fi
+          SIGNER="$(printf '%s' "$SIGNER_FULL" | grep -m1 -E 'certificate DN' | cut -c1-200)"
           MSG="$(printf '%s' "$BADGING" | sed -z 's/\n/%0D%0A/g')"
           echo "::notice title=APK verification::${MSG}%0D%0Adex files: ${DEXCOUNT}%0D%0Aassets/index.html: ${PWAINDEX}, PWA files: ${PWAFILES}%0D%0Asize: $(stat -c %s "$APK") bytes%0D%0A${SIGNER}"
 
