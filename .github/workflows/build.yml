@@ -84,8 +84,11 @@ jobs:
           PWAFILES="$(unzip -l "$APK" | grep -cE 'assets/(styles\.css|app\.js|sw\.js|manifest\.webmanifest|icon-512\.png)' || true)"
           # Жёсткая проверка подписи: если APK не подписан — шаг упадёт,
           # причина уйдёт в аннотацию (логи недоступны вне GitHub).
+          # apksigner берём строго одну версию: глоб * на нескольких build-tools
+          # подставляет путь второго скрипта первым аргументом.
+          APKSIGNER="$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -n1)"
           set +e
-          SIGNER_FULL="$("$ANDROID_HOME"/build-tools/*/apksigner verify --verbose --print-certs "$APK" 2>&1)"
+          SIGNER_FULL="$("$APKSIGNER" verify --verbose --print-certs "$APK" 2>&1)"
           APKSIGN_STATUS=$?
           set -e
           printf '%s\n' "$SIGNER_FULL"
