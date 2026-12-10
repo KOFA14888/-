@@ -1,0 +1,111 @@
+name: Build APK
+
+on:
+  push:
+    branches: [arena/65b0977b-repo]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build release APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      # Отладочный ключ между запусками сохраняется, чтобы обновления APK
+      # устанавливались поверх старой версии без переустановки.
+      - name: Keep debug keystore between runs
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: android-debug-keystore-v1
+
+      - name: Build release APK
+        run: |
+          set +e
+          set -o pipefail
+          if [ -f ./gradlew ]; then
+            chmod +x ./gradlew
+            GRADLE_CMD="./gradlew"
+          else
+            GRADLE_CMD="gradle"
+          fi
+          "$GRADLE_CMD" --no-daemon --stacktrace assembleRelease 2>&1 | tee build.log
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ]; then
+            grep -n -E "^e: |error:|What went wrong|Could not|FAILED|Exception|Caused by|Unresolved|expected" build.log \
+              | cut -c1-300 | head -80 > errors.txt || true
+            split -l 8 -d errors.txt errchunk_ || true
+            for f in errchunk_*; do
+              [ -f "$f" ] || continue
+              msg="$(sed -z 's/\n/%0D%0A/g' "$f")"
+              echo "::error title=Gradle build failed::$msg"
+            done
+            exit "$status"
+          fi
+
+      - name: Collect APK
+        run: |
+          set -e
+          VERSION="$(grep -oE 'versionName = "[^"]+"' app/build.gradle.kts | head -n1 | sed -E 's/.*"([^"]+)"/\1/')"
+          echo "APP_VERSION=$VERSION" >> "$GITHUB_ENV"
+          mkdir -p dist
+          cp app/build/outputs/apk/release/app-release.apk "dist/GlassSchedule-v${VERSION}.apk"
+          ls -la dist
+
+      - name: Verify APK contents
+        run: |
+          set -e
+          APK="$(ls dist/*.apk | head -n1)"
+          AAPT2="$(ls -d "$ANDROID_HOME"/build-tools/*/aapt2 2>/dev/null | sort -V | tail -n1)"
+          BADGING="$("$AAPT2" dump badging "$APK" 2>/dev/null | grep -E "^(package|sdkVersion|targetSdkVersion|application-label:|uses-permission|launchable-activity)" | cut -c1-220)"
+          DEXCOUNT="$(unzip -l "$APK" | grep -c 'classes.*\.dex' || true)"
+          PWAINDEX="$(unzip -l "$APK" | grep -c 'assets/index.html' || true)"
+          PWAFILES="$(unzip -l "$APK" | grep -cE 'assets/(styles\.css|app\.js|sw\.js|manifest\.webmanifest|icon-512\.png)' || true)"
+          SIGNER="$("$ANDROID_HOME"/build-tools/*/apksigner verify --print-certs "$APK" 2>/dev/null | grep -m1 -E 'Signer #1 certificate DN' | cut -c1-200 || true)"
+          MSG="$(printf '%s' "$BADGING" | sed -z 's/\n/%0D%0A/g')"
+          echo "::notice title=APK verification::${MSG}%0D%0Adex files: ${DEXCOUNT}%0D%0Aassets/index.html: ${PWAINDEX}, PWA files: ${PWAFILES}%0D%0Asize: $(stat -c %s "$APK") bytes%0D%0A${SIGNER}"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: GlassSchedule-APK
+          path: dist/*.apk
+          if-no-files-found: error
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          TAG="glass-v${APP_VERSION}"
+          APK="$(ls dist/*.apk | head -n1)"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release delete "$TAG" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag
+          fi
+          gh release create "$TAG" "$APK" --repo "$GITHUB_REPOSITORY" \
+            --title "Glass · Расписание $TAG" \
+            --notes-file RELEASE_NOTES.md \
+            --latest
+          echo "Release URL: https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG"
+          echo "APK URL: https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$(basename "$APK")"

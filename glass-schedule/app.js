@@ -870,6 +870,9 @@ window.addEventListener('appinstalled', () => { btnInstall.hidden = true; });
 /* ---------- старт ---------- */
 phone.dataset.wp = S.wallpaper;
 renderWidgets();
-if ('serviceWorker' in navigator) {
+// Внутри Android-оболочки (WebView) сервис-воркер не нужен: все файлы и так
+// лежат в APK и работают офлайн, а перехват запросов там ненадёжен.
+const isAndroidWebView = /;\s*wv\)/.test(navigator.userAgent);
+if ('serviceWorker' in navigator && !isAndroidWebView) {
   window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
 }
