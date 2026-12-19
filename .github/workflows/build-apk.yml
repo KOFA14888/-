@@ -2,6 +2,12 @@ name: build-apk
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - arena/83176d29-repo
+    paths:
+      - 'injector-apk/**'
+      - '.github/workflows/build-apk.yml'
 
 jobs:
   build:
