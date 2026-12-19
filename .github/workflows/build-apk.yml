@@ -12,6 +12,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -40,3 +42,18 @@ jobs:
           name: s2loader-apk
           path: injector-apk/out/s2loader.apk
           if-no-files-found: error
+
+      - name: Publish GitHub Release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          NOTES="One-tap injector: кнопка в приложении кладёт libpayload.so (bypass/ESP/silent aim/tracers) в игру com.axlebolt.standoff2 через su + AndKittyInjector (--memfd --hide). Нужен root. Меню чита — внутри игры."
+          if gh release view v1.0 >/dev/null 2>&1; then
+            gh release upload v1.0 injector-apk/out/s2loader.apk --clobber
+          else
+            gh release create v1.0 injector-apk/out/s2loader.apk \
+              --target "$GITHUB_REF_NAME" \
+              --title "S2 Loader v1.0" \
+              --notes "$NOTES"
+          fi
+          gh release view v1.0 --json tagName,assets --jq '{tag:.tagName,assets:[.assets[].name]}'

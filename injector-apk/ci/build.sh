@@ -47,6 +47,17 @@ keytool -genkeypair -keystore build/ks.jks -storepass android \
 
 echo "[6/6] verify"
 "$APKSIGNER" verify --print-certs out/s2loader.apk
+BADGING=$("$AAPT2" dump badging out/s2loader.apk)
+echo "$BADGING" | grep -q "package: name='com.s2loader.app'" \
+    || { echo "BADGING_FAIL package"; exit 1; }
+echo "$BADGING" | grep -q "launchable-activity: name='com.s2loader.app.MainActivity'" \
+    || { echo "BADGING_FAIL activity"; exit 1; }
+unzip -l out/s2loader.apk | grep -q "classes.dex" \
+    || { echo "ZIP_FAIL classes.dex"; exit 1; }
+unzip -l out/s2loader.apk | grep -q "assets/libpayload.so" \
+    || { echo "ZIP_FAIL payload asset"; exit 1; }
+unzip -l out/s2loader.apk | grep -q "assets/AndKittyInjector" \
+    || { echo "ZIP_FAIL injector asset"; exit 1; }
 rm -f out/s2loader-aligned.apk
 ls -la out/
 echo "APK_OK out/s2loader.apk"
